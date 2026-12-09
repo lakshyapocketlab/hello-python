@@ -1,17 +1,9 @@
 version: 2
+# requirements/*.txt are universal locks built with `uv pip compile --universal --generate-hashes`.
+# Dependabot cannot edit multi-Python locks correctly, so refresh them with uv (see CONTRIBUTING).
 updates:
   - package-ecosystem: pip
     directory: "/"
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    commit-message:
-      prefix: "chore(deps)"
-    groups:
-      minor-and-patch:
-        update-types: ["minor", "patch"]
-  - package-ecosystem: pip
-    directory: "/requirements"
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
