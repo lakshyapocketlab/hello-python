@@ -5,11 +5,13 @@ from __future__ import annotations
 import asyncio
 import email.utils
 import time
-from typing import Any, Dict, List, Type
+from typing import Any, Dict, List, Optional, Type
 
 import httpx
 import pytest
 import respx
+from hypothesis import given
+from hypothesis import strategies as st
 
 from lakshyapocketlab_hello import (
     APIConnectionError,
@@ -21,6 +23,7 @@ from lakshyapocketlab_hello import (
     RateLimitError,
 )
 from lakshyapocketlab_hello import _core as core
+from lakshyapocketlab_hello.errors import parse_error_body
 
 from .conftest import Runner, ok
 
@@ -340,3 +343,27 @@ async def test_default_async_sleep(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_str_without_hello_code() -> None:
     assert str(APIError("nope", status=500)) == "nope (HTTP 500)"
+
+
+# --- property-based tests (Hypothesis) -------------------------------------------------------
+
+_json = st.recursive(
+    st.none() | st.booleans() | st.integers() | st.floats(allow_nan=False) | st.text(),
+    lambda children: (
+        st.lists(children, max_size=4) | st.dictionaries(st.text(max_size=12), children, max_size=4)
+    ),
+    max_leaves=12,
+)
+
+
+@given(body=_json, status_text=st.text())
+def test_parse_error_body_never_raises_and_keeps_shape(body: Any, status_text: str) -> None:
+    out = parse_error_body(body, status_text)
+    assert set(out) == {"message", "code", "subcode", "hello_code", "fbtrace_id", "details"}
+    assert isinstance(out["message"], str)
+
+
+@given(value=st.one_of(st.none(), st.text()))
+def test_parse_retry_after_is_never_negative(value: Optional[str]) -> None:
+    result = core.parse_retry_after(value)
+    assert result is None or result >= 0.0
