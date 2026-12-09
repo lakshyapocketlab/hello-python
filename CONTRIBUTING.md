@@ -15,3 +15,14 @@ python -m venv .venv
 - Update `CHANGELOG.md` for user-visible changes.
 
 By contributing you agree your work is licensed under the MIT License.
+
+## Refreshing the CI lock files
+
+CI installs from hash-pinned files in `requirements/`. Dependabot cannot update these multi-Python
+locks, so refresh them with [uv](https://docs.astral.sh/uv/) every few weeks and after a dependency
+change in `pyproject.toml`:
+
+```bash
+uv pip compile pyproject.toml --extra dev --universal --python-version 3.9 --generate-hashes -U -o requirements/dev.txt
+uv pip compile pyproject.toml --python-version 3.13 --generate-hashes -U -o requirements/runtime.txt
+```
